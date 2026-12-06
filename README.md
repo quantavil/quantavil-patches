@@ -60,10 +60,6 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) to add an app.
 
 For an issue, run `adb logcat -b crash -d` for crashes, or patch with the CLI and attach its output.
 
-## Legal
-
-Patches only: this repository contains no app code. Apps and their names belong to their owners; this project is not affiliated with them. To request removal, open a *Takedown Request* issue.
-
 ## License
 
 [GPL-3.0](LICENSE).
