@@ -14,6 +14,7 @@ Guidance for AI agents working in this repo. Humans: see [CONTRIBUTING.md](CONTR
 | `patches/src/main/kotlin/app/quantavil/patches/<app>/<feature>/` | Thin per-app patches: fingerprints and hooks. |
 | `extensions/extension/` | Plain-Java extension (not created until a patch needs one). |
 | `docs/` | One page per app. |
+| `.github/scripts/generate_patches_readme.py` | Fills the README catalog between `PATCHES_START`/`PATCHES_END`; run by the release. Never hand-edit that block. |
 | `patches-list.json`, `patches-bundle.json`, `CHANGELOG.md`, `gradle.properties` | Release outputs. Do not hand-edit. |
 
 ## Rules
@@ -23,7 +24,7 @@ Guidance for AI agents working in this repo. Humans: see [CONTRIBUTING.md](CONTR
 - Every patch must print `Applied:` on a real stock APK; install, launch, check `logcat -b crash`, and report honestly what was and was not tested.
 - Never bypass a device lock screen; ask the user to unlock.
 - Commits: Conventional Commits, no `Co-Authored-By` or AI-attribution lines.
-- Adding an app: `Constants.kt` entry, patch package, `docs/<APP>.md`, README rows.
+- Adding an app: `Constants.kt` entry, patch package, `docs/<APP>.md`, `assets/<app>.png`, docs index and README Documentation rows (the catalog is generated).
 
 ## Build, patch, release
 

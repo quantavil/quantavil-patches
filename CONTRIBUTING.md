@@ -7,7 +7,7 @@ Thanks for helping. This repo holds Morphe patches for many apps; keep each app 
 1. **Constants:** add a `Compatibility` (name, package, `ApkFileType`, tested `AppTarget` with `versionCode`) to `patches/.../shared/Constants.kt` and to `ALL_COMPATIBILITY`.
 2. **Patch:** app-specific work goes in `patches/src/main/kotlin/app/quantavil/patches/<app>/<feature>/` as `Fingerprints.kt` and `<Feature>Patch.kt`. Something that works on every app goes in `shared/`.
 3. **Extension:** logic goes in plain Java under `extensions/extension/` (create the module with the first patch that needs it, see the template this repo came from), so JVM tests cover it. Keep patches thin.
-4. **Docs:** add `docs/<APP>.md` and a row in `README.md` and `docs/README.md`.
+4. **Docs:** add `docs/<APP>.md`, a row in `docs/README.md` and the Documentation table, and the app icon as `assets/<app-name-lowercase>.png`. The README's *What's inside* catalog is generated from `patches-list.json` at release (`.github/scripts/generate_patches_readme.py`), so don't edit it by hand.
 
 ## Rules
 
