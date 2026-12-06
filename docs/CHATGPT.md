@@ -11,11 +11,12 @@
 | Patch | Default | Status |
 |---|---|---|
 | Install alongside original | on | Patched and launched on a phone as `com.openai.chatgpt.morphe`; opens to the welcome screen, no crash in `logcat -b crash`. |
-| Block analytics and tracking | off | Patched and launched on a phone. The app ships none of the SDK classes the method stubs target (0 stubbed), so only the manifest changes apply. |
+| Hide ads | on | Hides the sponsored cards (`AdCard`, `AdHeader`, `AdDisclosureBadge`, `HorizontalAdCardSurface`, `AdFollowUpQuestion`, `SearchAdsContent`, `SearchAdsOverlayContent`), found by the names Compose screens tag themselves with. All seven fingerprints match 1.2026.335 and the patched app launches without a crash. No ad was on screen when tested, so the hiding itself is not yet seen working. |
+| Block analytics and tracking | on | Patched and launched on a phone. The app ships none of the SDK classes the method stubs target (0 stubbed), so the effect comes from the manifest flags and from redirecting 12 Sentry, Datadog, Segment and OpenAI event addresses to `quantavil.invalid`. Chat and sign-in addresses are not touched. |
 
 ## Limits
 
-- **Sign-in:** the patched copy is re-signed, so *Continue with Google* and push notifications may not work. Sign in with email or keep using the store app for that.
+- **Sign-in:** *Continue with Google* fails with an "invalid auth request" error. ChatGPT asks Google Play Integrity to confirm it is the official app, Google checks the signing key, and a patched copy is always re-signed, so OpenAI's server rejects the login. No patch can change that check. Sign in with email and password instead. If the account was made with Google, add a password first in the store app or on chatgpt.com (Settings, Security and login, Password, Add). Push notifications also do not work in the patched copy.
 - **Verification:** only the first-launch screen was checked. Signed-in behaviour is untested.
 
 ## Getting the stock APK

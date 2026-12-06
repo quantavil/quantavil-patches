@@ -1,11 +1,16 @@
 package app.quantavil.patches.shared
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.classDefForEach
 import app.morphe.patcher.patch.document
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.quantavil.patches.shared.Constants.ALL_COMPATIBILITY
+import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import org.w3c.dom.Element
 import java.util.logging.Logger
 
@@ -53,6 +58,34 @@ private val SDK_ENTRY_POINTS: Map<String, Set<String>> = mapOf(
 )
 
 /**
+ * Telemetry endpoints that are plain string constants even after R8 renames every class. Each is
+ * pointed at `quantavil.invalid`; the `.invalid` top-level domain never resolves (RFC 6761), so the
+ * upload fails at once and nothing leaves the phone. Sign-in and the chat API on the same hosts are
+ * not touched: only the event paths are.
+ */
+private const val DEAD_HOST = "quantavil.invalid"
+private val TELEMETRY_HOSTS = listOf(
+    "ingest.sentry.io",
+    "browser-intake-datadoghq.com",
+    "datadoghq.com",
+    "datadoghq.eu",
+    "api.segment.io",
+    "cdn-settings.segment.com",
+    "bzr.openai.com",
+)
+private const val OPENAI_EVENTS = "android.chat.openai.com/ces/"
+
+private fun redirected(value: String): String? {
+    if (value.startsWith("https://docs.sentry.io")) return null
+    var out = value
+    for (host in TELEMETRY_HOSTS) out = out.replace(host, DEAD_HOST)
+    out = out.replace(OPENAI_EVENTS, "$DEAD_HOST/ces/")
+    return out.takeIf { it != value }
+}
+
+private fun String.smaliEscaped() = replace("\\", "\\\\").replace("\"", "\\\"")
+
+/**
  * Switches the SDKs read at start-up to off through their documented manifest flags. These stop
  * collection before any code of the app runs, which the method stubs alone cannot do.
  */
@@ -68,6 +101,9 @@ private val MANIFEST_FLAGS: Map<String, String> = mapOf(
     "com.facebook.sdk.AutoInitEnabled" to "false",
     "com.facebook.sdk.AutoLogAppEventsEnabled" to "false",
     "com.facebook.sdk.AdvertiserIDCollectionEnabled" to "false",
+    "io.sentry.enabled" to "false",
+    "io.sentry.traces.sample-rate" to "0",
+    "io.sentry.session-replay.session-sample-rate" to "0",
 )
 
 /**
@@ -124,9 +160,10 @@ val blockAnalyticsPatch = patch(
     name = "Block analytics and tracking",
     description = "Removes ad-ID, AdServices and install-referrer permissions, disables AdMob " +
         "start-up and measurement components, and turns Firebase Analytics, Crashlytics, " +
-        "Performance, AppsFlyer, Facebook App Events, and Amazon APS/Nexus metrics into no-ops. " +
+        "Performance, AppsFlyer, Facebook App Events, and Amazon APS/Nexus metrics into no-ops, " +
+        "and sends Sentry, Datadog, Segment and OpenAI event uploads nowhere. " +
         "Sign-in, payments, push notifications and the app's own features are not touched.",
-    default = false,
+    default = true,
 ) {
     compatibleWith(*ALL_COMPATIBILITY)
 
@@ -193,5 +230,32 @@ val blockAnalyticsPatch = patch(
             }
         }
         logger.info("Block analytics and tracking: stubbed $stubbed SDK methods")
+
+        var redirectedCount = 0
+        classDefForEach { classDef ->
+            val hits = classDef.methods.flatMap { method ->
+                method.implementation?.instructions?.withIndex()?.mapNotNull { (index, instruction) ->
+                    if (instruction.opcode != Opcode.CONST_STRING &&
+                        instruction.opcode != Opcode.CONST_STRING_JUMBO
+                    ) return@mapNotNull null
+                    val value = ((instruction as ReferenceInstruction).reference as StringReference).string
+                    redirected(value)?.let { Triple(index, (instruction as OneRegisterInstruction).registerA, it) }
+                        ?.let { method to it }
+                }?.toList().orEmpty()
+            }
+            if (hits.isEmpty()) return@classDefForEach
+
+            val mutable = mutableClassDefBy(classDef)
+            for ((method, hit) in hits) {
+                val (index, register, replacement) = hit
+                val signature = method.parameterTypes.map { it.toString() }
+                mutable.methods.first {
+                    it.name == method.name && it.returnType == method.returnType &&
+                        it.parameterTypes.map { type -> type.toString() } == signature
+                }.replaceInstruction(index, "const-string v$register, \"${replacement.smaliEscaped()}\"")
+                redirectedCount++
+            }
+        }
+        logger.info("Block analytics and tracking: redirected $redirectedCount telemetry addresses")
     }
 }

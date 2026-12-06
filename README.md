@@ -54,23 +54,24 @@ java -jar morphe-desktop.jar patch -p patches-<version>.mpp \
 Generated from `patches-list.json` on every release, so it always matches the bundle. Expand an app for its patches and options.
 
 <!-- PATCHES_START -->
-> `main` · 2 patches (no release yet)
+> `main` · 3 patches (no release yet)
 
 ### Supported apps
 
 | | App | Package | Tested version | Patches |
 | :-: | :--- | :--- | :--- | ---: |
-| <img src="assets/chatgpt.png" width="28" alt=""> | [ChatGPT](#app-chatgpt) | `com.openai.chatgpt` | 1.2026.335 | 2 |
+| <img src="assets/chatgpt.png" width="28" alt=""> | [ChatGPT](#app-chatgpt) | `com.openai.chatgpt` | 1.2026.335 | 3 |
 
 <a id="app-chatgpt"></a>
 <details>
-<summary><strong>ChatGPT</strong> · 2 patches · <code>com.openai.chatgpt</code></summary>
+<summary><strong>ChatGPT</strong> · 3 patches · <code>com.openai.chatgpt</code></summary>
 
 Tested version: **1.2026.335**
 
 | Patch | Default | What it does | Options |
 | :--- | :---: | :--- | :--- |
-| **Block analytics and tracking** | off | Removes ad-ID, AdServices and install-referrer permissions, disables AdMob start-up and measurement components, and turns Firebase Analytics, Crashlytics, Performance, AppsFlyer, Facebook App Events, and Amazon APS/Nexus metrics into no-ops. Sign-in, payments, push notifications and the app's own features are not touched. |  |
+| **Block analytics and tracking** | on | Removes ad-ID, AdServices and install-referrer permissions, disables AdMob start-up and measurement components, and turns Firebase Analytics, Crashlytics, Performance, AppsFlyer, Facebook App Events, and Amazon APS/Nexus metrics into no-ops, and sends Sentry, Datadog, Segment and OpenAI event uploads nowhere. Sign-in, payments, push notifications and the app's own features are not touched. |  |
+| **Hide ads** | on | Hides the sponsored cards ChatGPT shows below answers and in search on the Free and Go plans. Answers, chats and images are not changed. |  |
 | **Install alongside original** | on | Installs the patched app under its own package name and app name, so the original app stays installed. Push notifications and some sign-in options may not work in the separate copy. Disable it to replace the original app instead. | • Package name suffix<br>• App name<br>• Add "Morphe" to app name |
 
 </details>
@@ -81,7 +82,7 @@ A re-signed copy fails Play-only checks (Google sign-in, push, Play licence). Th
 
 ## Safety
 
-- Patches that change behaviour are **off by default**; only *Install alongside original* is on.
+- Patches that only remove clutter or tracking (*Hide ads*, *Block analytics and tracking*) and *Install alongside original* are on by default; patches that change behaviour are off.
 - Patches never touch server-side billing, Play Integrity or hardware attestation.
 - The bundle holds no secrets and does no background network activity.
 - Each app page in [docs/](docs/README.md) says what was tested on a device and what was not.
